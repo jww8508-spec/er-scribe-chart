@@ -468,6 +468,7 @@ const PE={
  'Pulmonary':[['Effort','Normal respiratory effort','Increased work of breathing'],['Breath sounds','Clear to auscultation bilaterally','Abnormal breath sounds'],['Adventitious','No wheezes, rales, or rhonchi','Wheezes / rales / rhonchi']],
  'Abdominal':[['Palpation','Soft, nontender','Tenderness to palpation'],['Distension','Nondistended','Distended'],['Peritoneal signs','No guarding or rebound','Guarding / rebound']],
  'Genitourinary (GU)':[['CVA tenderness','No CVA tenderness','CVA tenderness'],['External genitalia','External genitalia without visible abnormality','External genital abnormality'],['Genital tenderness','No genital tenderness','Genital tenderness'],['Discharge','No abnormal genital discharge','Abnormal genital discharge']],
+ 'Back':[['Midline tenderness','No midline thoracic or lumbar tenderness','Midline thoracic / lumbar tenderness'],['Paraspinal tenderness','No paraspinal tenderness','Paraspinal tenderness / spasm'],['Range of motion','Full back range of motion','Limited back range of motion'],['CVA tenderness','No CVA tenderness bilaterally','CVA tenderness']],
  'Musculoskeletal':[['Range of motion','Normal range of motion','Limited range of motion'],['Deformity','No deformity','Deformity'],['Edema','No lower extremity edema','Lower extremity edema']],
  'Skin':[['Temperature','Warm and dry','Cool / clammy'],['Rash','No rash','Rash'],['Color','Normal color','Pallor / cyanosis / jaundice'],['Abscess','No abscess','Abscess']],
  'Neurological':[['Mental status','Alert and oriented x4','Altered mental status'],['Cranial nerves','Cranial nerves II–XII grossly intact','Cranial nerve deficit'],['Motor','Strength 5/5 and symmetric','Focal weakness'],['Sensation','Sensation intact','Sensory deficit'],['Speech','Speech normal','Speech abnormal'],['Coordination','Normal finger-to-nose','Dysmetria / ataxia']],
@@ -1213,15 +1214,17 @@ function updateImagingOptions(resetStudy){
   const study=$('#imgStudy'), finding=$('#imgFinding');
   if(resetStudy){
     study.replaceChildren(new Option('Select study',''),...IMAGING_STUDIES[modality].map(x=>new Option(x==='CTA head/neck'?'CTA head and neck':x,x)));
-    $('#imgCxrDiscuss').checked=false;
+    $('#imgCxrDiscuss').checked=false;$('#imgCxrPending').checked=false;
   }
   const options=[...IMAGING_FINDINGS[modality],...(STUDY_FINDINGS[study.value]||[]),'Other findings'];
   finding.replaceChildren(new Option('Select finding',''),...options.map(x=>new Option(x)));
   $('#imgCxrDiscussField').style.display=modality==='CXR'?'':'none';
+  $('#imgCxrPendingField').style.display=modality==='CXR'?'':'none';
 }
 function resultAnnotation(r){
   const notes=[];
   if(r.reviewed)notes.push('Independently reviewed.');
+  if(r.type==='CXR'&&r.cxrPending)notes.push('Read independently, pending radiological interpretation.');
   if(r.type==='CXR'&&r.cxrDiscuss)notes.push('CXR findings discussed with the patient.');
   return notes.length?' '+notes.join(' '):'';
 }
@@ -1269,6 +1272,7 @@ function renderTab(){
           <label class="fld">Study<select id="imgStudy"></select></label>
           <label class="fld">Finding<select id="imgFinding"></select></label>
         </div>
+        <label class="chk" id="imgCxrPendingField"><input type="checkbox" id="imgCxrPending"> Read independently, pending radiological interpretation</label>
         <label class="chk" id="imgCxrDiscussField"><input type="checkbox" id="imgCxrDiscuss"> Discussed CXR findings with the patient</label>
         ${ta('t_imaging','_imaging','','Report details, additional findings, or specific study name for an Other selection')}
         <div class="row end"><button type="button" class="tb primary" id="btnAddImaging">Add imaging result</button></div>
@@ -1276,7 +1280,7 @@ function renderTab(){
       <select id="rType"><option>Labs</option><option>Imaging</option><option>CXR</option><option>ECG</option><option>POCUS</option><option>Vitals/Re-eval</option><option>Consult</option><option>External records</option><option>Other</option></select>
       <label class="chk" style="font-size:12px"><input type="checkbox" id="rInterp"> My independent interpretation</label>
       <label class="chk" style="font-size:12px"><input type="checkbox" id="rDiscuss"> Discussed management with external physician/QHP</label></div>
-      <div><label class="chk" id="rCxrDiscussField" style="display:none"><input type="checkbox" id="rCxrDiscuss"> Discussed CXR findings with the patient</label>${ta('t_res','_res','','e.g., "CBC and BMP unremarkable, troponin 0.01 then 0.01 at 3 hours." Or: "My read of the ECG: normal sinus rhythm at 78, no ST changes."')}<div class="row end"><button class="tb primary" id="btnAddRes">Add to chart</button></div></div></div></div>
+      <div><label class="chk" id="rCxrPendingField" style="display:none"><input type="checkbox" id="rCxrPending"> Read independently, pending radiological interpretation</label><label class="chk" id="rCxrDiscussField" style="display:none"><input type="checkbox" id="rCxrDiscuss"> Discussed CXR findings with the patient</label>${ta('t_res','_res','','e.g., "CBC and BMP unremarkable, troponin 0.01 then 0.01 at 3 hours." Or: "My read of the ECG: normal sinus rhythm at 78, no ST changes."')}<div class="row end"><button class="tb primary" id="btnAddRes">Add to chart</button></div></div></div></div>
       <div class="sec"><h4>Results timeline</h4><div class="entries" id="resList"></div></div>`;break;
   case 'course':h=`<div class="sec"><h4>Added automatically</h4><div class="note" style="background:#eef8f2;border-color:#a9dcbf;color:#14532d">${courseAuto(c).map(x=>esc(x)).join('<br>')||'<span class="hint">Nothing yet. Enter vitals, tick labs, or add imaging/ECG and they will appear here.</span>'}</div></div><h4 style="margin:0 0 6px;font-size:13px;color:var(--link)">Interventions &amp; course (dictate)</h4><div class="note" style="margin-bottom:10px">Talk through what you gave or did, how the patient responded, and your thinking. The MDM uses this as synthesized information. It extracts the interventions and the response to treatment instead of pasting it as a block.</div>
       ${ta('t_course','_course','','e.g., "Gave aspirin 324 and one nitro, pain went from 6 to 2. Pulses equal, so I am less worried about dissection."')}
@@ -1354,7 +1358,7 @@ function labsHTML(c){
 }
 function renderEntries(){
   const c=active();
-  if($('#resList'))$('#resList').innerHTML=c.results.length?c.results.map(r=>`<div class="entry"><div class="meta2"><b>${esc(r.type)}</b>${tfmt(r.ts)}</div><div class="txt">${esc(r.text)}${r.interp||r.discuss?`<div class="flags">${r.interp?'✓ Independent interpretation ':''}${r.discuss?'✓ External discussion':''}</div>`:''}${r.cxrDiscuss?'<div class="flags">✓ CXR findings discussed with patient</div>':''}<button type="button" class="tb" data-reviewres="${esc(r.id)}" aria-pressed="${Boolean(r.reviewed)}">${r.reviewed?'✓ Independently reviewed':'Independently reviewed'}</button></div><button class="x" data-delres="${r.id}" title="Remove">×</button></div>`).join(''):'<div class="hint">No results yet. Add them as they come back; each is timestamped.</div>';
+  if($('#resList'))$('#resList').innerHTML=c.results.length?c.results.map(r=>`<div class="entry"><div class="meta2"><b>${esc(r.type)}</b>${tfmt(r.ts)}</div><div class="txt">${esc(r.text)}${r.cxrPending?'<div class="flags">Read independently, pending radiological interpretation.</div>':''}${r.interp||r.discuss?`<div class="flags">${r.interp?'✓ Independent interpretation ':''}${r.discuss?'✓ External discussion':''}</div>`:''}${r.cxrDiscuss?'<div class="flags">✓ CXR findings discussed with patient</div>':''}<button type="button" class="tb" data-reviewres="${esc(r.id)}" aria-pressed="${Boolean(r.reviewed)}">${r.reviewed?'✓ Independently reviewed':'Independently reviewed'}</button></div><button class="x" data-delres="${r.id}" title="Remove">×</button></div>`).join(''):'<div class="hint">No results yet. Add them as they come back; each is timestamped.</div>';
   if($('#courseList'))$('#courseList').innerHTML=c.course.length?c.course.map(r=>`<div class="entry"><div class="meta2"><b>ED course</b></div><div class="txt">${esc(r.text)}</div><button class="x" data-delcourse="${r.id}" title="Remove">×</button></div>`).join(''):'<div class="hint">Nothing yet.</div>';
 }
 function renderProcs(){
@@ -1492,6 +1496,8 @@ document.addEventListener('change',e=>{
   if(t.id==='imgModality'||t.id==='imgStudy'){updateImagingOptions(t.id==='imgModality');return}
   if(t.id==='rType'){
     $('#rCxrDiscussField').style.display=t.value==='CXR'?'':'none';
+    $('#rCxrPendingField').style.display=t.value==='CXR'?'':'none';
+    if(t.value!=='CXR')$('#rCxrPending').checked=false;
     if(t.value!=='CXR')$('#rCxrDiscuss').checked=false;
     return;
   }
@@ -1562,12 +1568,12 @@ $('#builder').addEventListener('click',e=>{
         if((finding==='Other findings'||study.endsWith('(other)'))&&!details){toast('Enter the specific study or findings in Report details');return}
         stopMic();
         const text=study+': '+[finding==='Other findings'?'':finding,details].filter(Boolean).join('. ');
-        c.results.push({id:uid(),ts:Date.now(),type:modality==='CXR'?'CXR':'Imaging',text,cxrDiscuss:modality==='CXR'&&$('#imgCxrDiscuss').checked});
-        $('#imgFinding').value='';$('#t_imaging').value='';$('#imgCxrDiscuss').checked=false;
+        c.results.push({id:uid(),ts:Date.now(),type:modality==='CXR'?'CXR':'Imaging',text,interp:modality==='CXR'&&$('#imgCxrPending').checked,cxrPending:modality==='CXR'&&$('#imgCxrPending').checked,cxrDiscuss:modality==='CXR'&&$('#imgCxrDiscuss').checked});
+        $('#imgFinding').value='';$('#t_imaging').value='';$('#imgCxrDiscuss').checked=false;$('#imgCxrPending').checked=false;
       }else{
         const txt=$('#t_res').value.trim();if(!txt){toast('Enter or dictate a result first');return}
-        stopMic();c.results.push({id:uid(),ts:Date.now(),type:$('#rType').value,text:txt,interp:$('#rInterp').checked,discuss:$('#rDiscuss').checked,cxrDiscuss:$('#rType').value==='CXR'&&$('#rCxrDiscuss').checked});
-        $('#t_res').value='';$('#rInterp').checked=false;$('#rDiscuss').checked=false;$('#rCxrDiscuss').checked=false;
+        stopMic();c.results.push({id:uid(),ts:Date.now(),type:$('#rType').value,text:txt,interp:$('#rInterp').checked||($('#rType').value==='CXR'&&$('#rCxrPending').checked),cxrPending:$('#rType').value==='CXR'&&$('#rCxrPending').checked,discuss:$('#rDiscuss').checked,cxrDiscuss:$('#rType').value==='CXR'&&$('#rCxrDiscuss').checked});
+        $('#t_res').value='';$('#rInterp').checked=false;$('#rDiscuss').checked=false;$('#rCxrDiscuss').checked=false;$('#rCxrPending').checked=false;
       }
       if(c.status==='awaiting'){c.status='active';const s=document.querySelector('[data-f="status"]');if(s)s.value='active'}
       autoCode(c);
